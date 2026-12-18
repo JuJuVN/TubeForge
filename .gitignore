@@ -1,0 +1,25 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Large sidecar binaries (never commit yt-dlp / ffmpeg executables)
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+!src-tauri/binaries/README.md
+
+# Android build outputs
+plugins/tauri-plugin-ytdlp/android/build/
+plugins/tauri-plugin-ytdlp/android/.gradle/
+
+# Environment & secrets
+.env
+.env.*
+
+# OS & editor junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+.vscode/
+.idea/
