@@ -96,7 +96,39 @@ fn is_non_empty_file(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Resolves a bundled Tauri sidecar binary (`yt-dlp` or `ffmpeg`) with fallback to system PATH.
+#[cfg(target_os = "linux")]
+fn find_in_path(binary_name: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path_var = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path_var) {
+        let candidate = dir.join(binary_name);
+        if let Ok(meta) = std::fs::metadata(&candidate) {
+            if meta.is_file() && meta.len() > 0 && (meta.permissions().mode() & 0o111 != 0) {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+/// Returns the platform default output directory when no custom folder is configured.
+/// On Linux, defaults to `~/Downloads/TubeForge`.
+pub fn default_output_dir() -> PathBuf {
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+            return PathBuf::from(home).join("Downloads").join("TubeForge");
+        }
+    }
+
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+/// Resolves `yt-dlp` or `ffmpeg`.
+/// On Linux, checks system-installed binaries in `PATH` first (e.g. from pacman),
+/// then falls back to bundled Tauri sidecars.
+/// On other desktop platforms, prefers bundled Tauri sidecars with fallback to `PATH`.
 pub fn resolve_sidecar_binary(base_name: &str) -> PathBuf {
     let ext = if cfg!(target_os = "windows") {
         ".exe"
@@ -106,6 +138,11 @@ pub fn resolve_sidecar_binary(base_name: &str) -> PathBuf {
     let triple = target_triple();
     let plain_name = format!("{base_name}{ext}");
     let triple_name = format!("{base_name}-{triple}{ext}");
+
+    #[cfg(target_os = "linux")]
+    if let Some(system_bin) = find_in_path(&plain_name) {
+        return system_bin;
+    }
 
     if let Ok(exe_path) = std::env::current_exe() {
         if let Some(exe_dir) = exe_path.parent() {
@@ -239,19 +276,53 @@ async fn terminate_process_tree(pid: u32) {
 
     #[cfg(not(target_os = "windows"))]
     {
-        let mut kill_children = Command::new("pkill");
-        kill_children
-            .args(["-TERM", "-P", &pid.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        let _ = kill_children.status().await;
+        let pid_str = pid.to_string();
 
-        let mut kill_main = Command::new("kill");
-        kill_main
-            .args(["-9", &pid.to_string()])
+        // 1. Send SIGTERM to child processes (e.g. ffmpeg) and the main process (yt-dlp)
+        let _ = Command::new("pkill")
+            .args(["-TERM", "-P", &pid_str])
             .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        let _ = kill_main.status().await;
+            .stderr(Stdio::null())
+            .status()
+            .await;
+
+        let _ = Command::new("kill")
+            .args(["-TERM", &pid_str])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+
+        // 2. Wait briefly for graceful termination before escalating to SIGKILL
+        for _ in 0..10 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let alive = Command::new("kill")
+                .args(["-0", &pid_str])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .await
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if !alive {
+                return;
+            }
+        }
+
+        // 3. Force-kill any remaining children and the main process with SIGKILL
+        let _ = Command::new("pkill")
+            .args(["-KILL", "-P", &pid_str])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+
+        let _ = Command::new("kill")
+            .args(["-KILL", &pid_str])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
     }
 }
 
@@ -400,7 +471,7 @@ impl MediaEngine for DesktopEngine {
             let ffmpeg = resolve_sidecar_binary("ffmpeg");
 
             let output_dir = if config.output_dir.trim().is_empty() {
-                std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+                default_output_dir()
             } else {
                 PathBuf::from(config.output_dir.trim())
             };
@@ -874,5 +945,19 @@ mod tests {
             "--postprocessor-args",
             "EmbedThumbnail+ffmpeg_o:-id3v2_version 3"
         ]));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_prefers_system_path_and_defaults_output_dir() {
+        // `sh` is guaranteed to exist on PATH on Linux
+        let resolved_sh = resolve_sidecar_binary("sh");
+        assert!(resolved_sh.is_absolute(), "expected absolute PATH binary, got {resolved_sh:?}");
+        assert!(resolved_sh.exists());
+
+        if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+            let expected = PathBuf::from(home).join("Downloads").join("TubeForge");
+            assert_eq!(default_output_dir(), expected);
+        }
     }
 }

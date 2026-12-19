@@ -4,6 +4,11 @@ version = "1.0.0"
 description = "TubeForge — Cross-platform YouTube & YouTube Music bulk downloader powered by Tauri v2, yt-dlp, and FFmpeg"
 authors = ["Media Downloader Contributors"]
 edition = "2021"
+default-run = "tubeforge"
+
+[[bin]]
+name = "tubeforge"
+path = "src/main.rs"
 
 [lib]
 name = "media_downloader_lib"

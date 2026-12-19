@@ -254,9 +254,14 @@ export const useDownloaderStore = create<DownloaderState>((set, get) => ({
     let defaultOutputDir = saved?.outputDir ?? "";
     if (!defaultOutputDir && !isMobile) {
       try {
-        defaultOutputDir = await downloadDir();
+        const backendDefault = await invoke<string>("get_default_output_dir");
+        defaultOutputDir = backendDefault || (await downloadDir());
       } catch {
-        defaultOutputDir = "";
+        try {
+          defaultOutputDir = await downloadDir();
+        } catch {
+          defaultOutputDir = "";
+        }
       }
     }
 

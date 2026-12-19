@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TubeForge",
+  "mainBinaryName": "tubeforge",
   "version": "1.0.0",
   "identifier": "com.jujuvn.tubeforge",
   "build": {
@@ -31,6 +32,8 @@
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/256x256.png",
       "icons/icon.ico"
     ],
     "externalBin": [

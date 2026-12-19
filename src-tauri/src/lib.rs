@@ -48,6 +48,21 @@ async fn cancel_all(queue: State<'_, QueueManager>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn get_default_output_dir() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        return crate::engine::desktop::default_output_dir()
+            .to_string_lossy()
+            .to_string();
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        String::new()
+    }
+}
+
+#[tauri::command]
 async fn open_output_dir(path: String) -> Result<(), String> {
     let trimmed = path.trim();
     if trimmed.is_empty() {
@@ -131,6 +146,7 @@ pub fn run() {
             start_queue,
             cancel_item,
             cancel_all,
+            get_default_output_dir,
             open_output_dir
         ])
         .run(tauri::generate_context!())

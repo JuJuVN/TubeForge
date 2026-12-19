@@ -12,9 +12,27 @@ Lightweight, cross-platform YouTube & YouTube Music bulk downloader built with *
 
 ## Installation
 
+### Windows
+
 Download the latest Windows installer (`TubeForge_1.0.0_x64-setup.exe`) from the [GitHub Releases](https://github.com/JuJuVN/TubeForge/releases) page. The Windows installer bundles `yt-dlp` and `ffmpeg` so it works out of the box with zero external dependencies.
 
-> **Linux support** (`.AppImage` / `.deb`) is coming next.
+### Linux (Arch / CachyOS)
+
+On Arch Linux, CachyOS, and other Arch-based distributions, TubeForge uses system-installed `yt-dlp` and `ffmpeg` (managed via `pacman`) and includes an automated one-command install script:
+
+```bash
+git clone https://github.com/JuJuVN/TubeForge.git
+cd TubeForge
+./scripts/install-arch.sh
+```
+
+The script installs required Tauri v2 and media dependencies via `pacman`, compiles the release binary if needed, installs `/usr/local/bin/tubeforge`, registers the application icon and `.desktop` launcher entry, and refreshes the desktop database.
+
+To uninstall:
+
+```bash
+./scripts/install-arch.sh --uninstall
+```
 
 ## Development Setup
 
