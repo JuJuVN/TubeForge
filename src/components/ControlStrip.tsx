@@ -31,6 +31,10 @@ export function ControlStrip({ isMobile }: ControlStripProps) {
     void updateConfig({ bestQuality: !config.bestQuality });
   };
 
+  const toggleFetchLyrics = () => {
+    void updateConfig({ fetchLyrics: !config.fetchLyrics });
+  };
+
   if (isMobile) {
     return (
       <section className="shrink-0 border-b border-app-border bg-app-surface px-3 py-2">
@@ -124,7 +128,7 @@ export function ControlStrip({ isMobile }: ControlStripProps) {
         )}
 
         {config.mode === "audio" && (
-          <div className="mt-2">
+          <div className="mt-2 flex items-center gap-2">
             <select
               aria-label="Audio format"
               value={config.audioFormat}
@@ -134,12 +138,31 @@ export function ControlStrip({ isMobile }: ControlStripProps) {
                   audioFormat: e.target.value as AudioFormat,
                 })
               }
-              className="min-h-[48px] w-full rounded-md border border-app-border bg-app-bg px-2.5 text-xs text-ink-primary focus:outline-none"
+              className="min-h-[48px] flex-1 rounded-md border border-app-border bg-app-bg px-2.5 text-xs text-ink-primary focus:outline-none"
             >
               <option value="mp3">MP3 (ID3v2.3 + Cover Art)</option>
               <option value="m4a">M4A (AAC + Cover Art)</option>
               <option value="opus">Opus (Best Efficiency)</option>
             </select>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={config.fetchLyrics}
+              onClick={toggleFetchLyrics}
+              disabled={isRunning}
+              className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-md border border-app-border bg-app-bg px-3 text-xs font-medium text-ink-primary"
+            >
+              <span>Fetch Lyrics</span>
+              <span
+                className={`inline-flex h-5 w-9 items-center rounded border p-0.5 ${
+                  config.fetchLyrics
+                    ? "border-accent bg-accent justify-end"
+                    : "border-app-border bg-app-surface justify-start"
+                }`}
+              >
+                <span className="h-3.5 w-3.5 rounded-sm bg-ink-primary" />
+              </span>
+            </button>
           </div>
         )}
       </section>
@@ -238,21 +261,42 @@ export function ControlStrip({ isMobile }: ControlStripProps) {
         )}
 
         {config.mode === "audio" && (
-          <select
-            aria-label="Audio format"
-            value={config.audioFormat}
-            disabled={isRunning}
-            onChange={(e) =>
-              void updateConfig({
-                audioFormat: e.target.value as AudioFormat,
-              })
-            }
-            className="h-7 rounded border border-app-border bg-app-bg px-2 text-xs text-ink-primary focus:border-ink-secondary focus:outline-none"
-          >
-            <option value="mp3">MP3</option>
-            <option value="m4a">M4A</option>
-            <option value="opus">OPUS</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Audio format"
+              value={config.audioFormat}
+              disabled={isRunning}
+              onChange={(e) =>
+                void updateConfig({
+                  audioFormat: e.target.value as AudioFormat,
+                })
+              }
+              className="h-7 rounded border border-app-border bg-app-bg px-2 text-xs text-ink-primary focus:border-ink-secondary focus:outline-none"
+            >
+              <option value="mp3">MP3</option>
+              <option value="m4a">M4A</option>
+              <option value="opus">OPUS</option>
+            </select>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={config.fetchLyrics}
+              onClick={toggleFetchLyrics}
+              disabled={isRunning}
+              className="inline-flex h-7 items-center gap-2 rounded border border-app-border bg-app-bg px-2.5 text-xs font-medium text-ink-primary hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span>Fetch Lyrics</span>
+              <span
+                className={`inline-flex h-4 w-7 items-center rounded-sm border p-0.5 ${
+                  config.fetchLyrics
+                    ? "border-accent bg-accent justify-end"
+                    : "border-app-border bg-app-surface justify-start"
+                }`}
+              >
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-ink-primary" />
+              </span>
+            </button>
+          </div>
         )}
       </div>
 

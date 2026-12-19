@@ -38,6 +38,7 @@ export interface GlobalConfig {
   videoResolution: VideoResolution;
   videoContainer: VideoContainer;
   audioFormat: AudioFormat;
+  fetchLyrics: boolean; // Default: true (Audio mode)
   outputDir: string;
   maxConcurrent: number; // Default: 2 (Desktop), 1 (Android)
 }
@@ -79,6 +80,7 @@ export const DEFAULT_CONFIG: GlobalConfig = {
   videoResolution: "2160",
   videoContainer: "mp4",
   audioFormat: "mp3",
+  fetchLyrics: true,
   outputDir: "",
   maxConcurrent: 2,
 };

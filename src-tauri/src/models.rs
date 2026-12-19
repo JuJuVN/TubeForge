@@ -124,6 +124,10 @@ pub struct QueueItem {
     pub output_path: Option<String>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlobalConfig {
@@ -132,6 +136,8 @@ pub struct GlobalConfig {
     pub video_resolution: VideoResolution,
     pub video_container: VideoContainer,
     pub audio_format: AudioFormat,
+    #[serde(default = "default_true")]
+    pub fetch_lyrics: bool,
     pub output_dir: String,
     pub max_concurrent: usize,
 }
@@ -144,6 +150,7 @@ impl Default for GlobalConfig {
             video_resolution: VideoResolution::R2160,
             video_container: VideoContainer::Mp4,
             audio_format: AudioFormat::Mp3,
+            fetch_lyrics: true,
             output_dir: String::new(),
             #[cfg(mobile)]
             max_concurrent: 1,

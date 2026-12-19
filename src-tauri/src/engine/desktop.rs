@@ -233,6 +233,27 @@ pub fn build_download_args(
             args.push("--convert-thumbnails".to_string());
             args.push("jpg".to_string());
             args.push("--add-metadata".to_string());
+            args.push("--no-embed-info-json".to_string());
+            // Normalize artist/title/album metadata so Linux MPRIS & music players get clean tags:
+            // 1) Fall back artist -> creator/uploader/channel; title -> track/title; album -> album/track/title
+            args.push("--parse-metadata".to_string());
+            args.push("%(artist,creator,uploader,channel)s:%(meta_artist)s".to_string());
+            args.push("--parse-metadata".to_string());
+            args.push("%(track,title)s:%(meta_title)s".to_string());
+            args.push("--parse-metadata".to_string());
+            args.push("%(album,track,title)s:%(meta_album)s".to_string());
+            // 2) Parse "Artist - Track Name" titles when present
+            args.push("--parse-metadata".to_string());
+            args.push(r"title:(?P<meta_artist>.+?)\s*[-–—]\s*(?P<meta_title>.+)".to_string());
+            // 3) Strip " - Topic" and "VEVO" suffixes from artist metadata
+            args.push("--replace-in-metadata".to_string());
+            args.push("meta_artist,artist".to_string());
+            args.push(r"\s*[-–—]\s*Topic\s*$".to_string());
+            args.push(String::new());
+            args.push("--replace-in-metadata".to_string());
+            args.push("meta_artist,artist".to_string());
+            args.push(r"(?i)\s*VEVO\s*$".to_string());
+            args.push(String::new());
             // Center-crop 16:9 YouTube thumbnails to an exact 1:1 square before embedding.
             // Outer double quotes preserve the inner single quotes through yt-dlp's shlex.split
             // so FFmpeg does not treat the comma inside min(iw,ih) as a filter separator.
@@ -697,6 +718,19 @@ impl MediaEngine for DesktopEngine {
 
             match exit_status {
                 Ok(status) if status.success() => {
+                    if config.mode == MediaMode::Audio {
+                        if let Some(ref final_path) = tracker.output_path {
+                            crate::engine::lyrics::post_process_audio_file(
+                                Path::new(final_path),
+                                &item.title,
+                                &item.channel,
+                                item.duration_sec,
+                                config.fetch_lyrics,
+                            )
+                            .await;
+                        }
+                    }
+
                     emit_progress(
                         &app,
                         &ProgressPayload {
@@ -821,6 +855,7 @@ mod tests {
             video_resolution: VideoResolution::R1080,
             video_container: VideoContainer::Mp4,
             audio_format: AudioFormat::Mp3,
+            fetch_lyrics: true,
             output_dir: "/tmp/out".into(),
             max_concurrent: 2,
         };
@@ -852,6 +887,7 @@ mod tests {
             video_resolution: VideoResolution::R1080,
             video_container: VideoContainer::Mp4,
             audio_format: AudioFormat::Mp3,
+            fetch_lyrics: true,
             output_dir: "/tmp/out".into(),
             max_concurrent: 2,
         };
@@ -876,6 +912,7 @@ mod tests {
             video_resolution: VideoResolution::R1440,
             video_container: VideoContainer::Mkv,
             audio_format: AudioFormat::Mp3,
+            fetch_lyrics: true,
             output_dir: "/tmp/out".into(),
             max_concurrent: 2,
         };
@@ -901,6 +938,7 @@ mod tests {
             video_resolution: VideoResolution::R2160,
             video_container: VideoContainer::Mp4,
             audio_format: AudioFormat::Mp3,
+            fetch_lyrics: true,
             output_dir: "/tmp/music".into(),
             max_concurrent: 2,
         };
@@ -917,6 +955,15 @@ mod tests {
         assert!(mp3_args.contains(&"--embed-thumbnail".to_string()));
         assert!(mp3_args.windows(2).any(|w| w == ["--convert-thumbnails", "jpg"]));
         assert!(mp3_args.contains(&"--add-metadata".to_string()));
+        assert!(mp3_args.contains(&"--no-embed-info-json".to_string()));
+        assert!(mp3_args.windows(2).any(|w| w == [
+            "--parse-metadata",
+            "%(artist,creator,uploader,channel)s:%(meta_artist)s"
+        ]));
+        assert!(mp3_args.windows(2).any(|w| w == [
+            "--parse-metadata",
+            "%(album,track,title)s:%(meta_album)s"
+        ]));
         assert!(mp3_args.windows(2).any(|w| w == [
             "--postprocessor-args",
             r#"ThumbnailsConvertor+ffmpeg_o:-vf "crop='min(iw,ih)':'min(iw,ih)'""#

@@ -126,6 +126,17 @@ class DownloadForegroundService : Service() {
                     addOption("--embed-thumbnail")
                     addOption("--convert-thumbnails", "jpg")
                     addOption("--add-metadata")
+                    addOption("--no-embed-info-json")
+                    addOption("--parse-metadata", "%(artist,creator,uploader,channel)s:%(meta_artist)s")
+                    addOption("--parse-metadata", "%(track,title)s:%(meta_title)s")
+                    addOption("--parse-metadata", "%(album,track,title)s:%(meta_album)s")
+                    addOption("--parse-metadata", "title:(?P<meta_artist>.+?)\\s*[-–—]\\s*(?P<meta_title>.+)")
+                    addOption("--replace-in-metadata", "meta_artist,artist")
+                    addOption("\\s*[-–—]\\s*Topic\\s*$")
+                    addOption("")
+                    addOption("--replace-in-metadata", "meta_artist,artist")
+                    addOption("(?i)\\s*VEVO\\s*$")
+                    addOption("")
                     addOption(
                         "--postprocessor-args",
                         "ThumbnailsConvertor+ffmpeg_o:-vf \"crop='min(iw,ih)':'min(iw,ih)'\""

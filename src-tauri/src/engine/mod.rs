@@ -10,6 +10,8 @@ pub mod search;
 
 #[cfg(not(mobile))]
 pub mod desktop;
+#[cfg(not(mobile))]
+pub mod lyrics;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
