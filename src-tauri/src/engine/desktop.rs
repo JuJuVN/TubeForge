@@ -196,10 +196,12 @@ pub fn build_download_args(
             args.push("--convert-thumbnails".to_string());
             args.push("jpg".to_string());
             args.push("--add-metadata".to_string());
-            // Center-crop 16:9 YouTube thumbnails to an exact 1:1 square before embedding
+            // Center-crop 16:9 YouTube thumbnails to an exact 1:1 square before embedding.
+            // Outer double quotes preserve the inner single quotes through yt-dlp's shlex.split
+            // so FFmpeg does not treat the comma inside min(iw,ih) as a filter separator.
             args.push("--postprocessor-args".to_string());
             args.push(
-                "ThumbnailsConvertor+ffmpeg_o:-vf crop='min(iw,ih)':'min(iw,ih)'".to_string(),
+                r#"ThumbnailsConvertor+ffmpeg_o:-vf "crop='min(iw,ih)':'min(iw,ih)'""#.to_string(),
             );
 
             if config.audio_format == AudioFormat::Mp3 {
@@ -846,7 +848,7 @@ mod tests {
         assert!(mp3_args.contains(&"--add-metadata".to_string()));
         assert!(mp3_args.windows(2).any(|w| w == [
             "--postprocessor-args",
-            "ThumbnailsConvertor+ffmpeg_o:-vf crop='min(iw,ih)':'min(iw,ih)'"
+            r#"ThumbnailsConvertor+ffmpeg_o:-vf "crop='min(iw,ih)':'min(iw,ih)'""#
         ]));
         assert!(mp3_args.windows(2).any(|w| w == [
             "--postprocessor-args",
@@ -866,7 +868,7 @@ mod tests {
         assert!(opus_args.windows(2).any(|w| w == ["--audio-format", "opus"]));
         assert!(opus_args.windows(2).any(|w| w == [
             "--postprocessor-args",
-            "ThumbnailsConvertor+ffmpeg_o:-vf crop='min(iw,ih)':'min(iw,ih)'"
+            r#"ThumbnailsConvertor+ffmpeg_o:-vf "crop='min(iw,ih)':'min(iw,ih)'""#
         ]));
         assert!(!opus_args.windows(2).any(|w| w == [
             "--postprocessor-args",

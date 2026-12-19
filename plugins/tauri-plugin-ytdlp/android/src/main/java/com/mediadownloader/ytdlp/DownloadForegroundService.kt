@@ -128,7 +128,7 @@ class DownloadForegroundService : Service() {
                     addOption("--add-metadata")
                     addOption(
                         "--postprocessor-args",
-                        "ThumbnailsConvertor+ffmpeg_o:-vf crop='min(iw,ih)':'min(iw,ih)'"
+                        "ThumbnailsConvertor+ffmpeg_o:-vf \"crop='min(iw,ih)':'min(iw,ih)'\""
                     )
                     if (spec.audioFormat.equals("mp3", ignoreCase = true)) {
                         addOption(
